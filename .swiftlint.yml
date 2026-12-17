@@ -1,3 +1,5 @@
+excluded:
+  - Aidoku/Foco
 disabled_rules:
   - todo
   - identifier_name
