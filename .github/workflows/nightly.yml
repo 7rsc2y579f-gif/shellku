@@ -1,31 +1,60 @@
 name: Build and upload nightly ipa
 
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches:
+      - main
+      - "claude/**"
+  workflow_dispatch:
+
+concurrency:
+  group: ipa-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: xcode-27
+    runs-on: macos-26
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v7
-      # "xcode-27" image comes with necessary software preinstalled
-      # - name: Set up Xcode
-      #   uses: maxim-lobanov/setup-xcode@v1
-      #   with:
-      #     xcode-version: "27.0"
-      # - name: Install Xcode platforms
-      #   run: |
-      #     xcrun simctl list > /dev/null # fixes next command sometimes failing
-      #     xcodebuild -downloadPlatform iOS
+      - uses: actions/checkout@v5
+      - name: Select Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          XCODE=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XCODE" ]; then XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1); fi
+          echo "Usando $XCODE"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
       - name: Get commit SHA
         id: commitinfo
         run: echo "sha_short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
       - name: Build
-        run: xcodebuild -scheme "Aidoku" -configuration Release archive -archivePath build/Aidoku.xcarchive -skipPackagePluginValidation CODE_SIGN_IDENTITY= CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+        run: |
+          set -o pipefail
+          xcodebuild -scheme "Aidoku" -configuration Release archive \
+            -archivePath build/Aidoku.xcarchive \
+            -destination 'generic/platform=iOS' \
+            -skipPackagePluginValidation -skipMacroValidation \
+            CODE_SIGN_IDENTITY= CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee build.log | grep -E "error:|warning: .*Foco|\*\* ARCHIVE" || true
+          test -d build/Aidoku.xcarchive/Products/Applications/Aidoku.app
+      - name: Report compile errors
+        if: failure()
+        run: |
+          grep -E "^/.*:[0-9]+:[0-9]+: error:" build.log | sort -u | head -45 | while IFS= read -r line; do
+            file=$(echo "$line" | cut -d: -f1 | sed "s|$GITHUB_WORKSPACE/||")
+            ln=$(echo "$line" | cut -d: -f2)
+            msg=$(echo "$line" | cut -d: -f5- )
+            echo "::error file=$file,line=$ln::$msg"
+          done
+          grep -E "error:" build.log | grep -vE "^/.*:[0-9]+:[0-9]+: error:" | sort -u | head -5 | while IFS= read -r line; do
+            echo "::error::$line"
+          done
       - name: Package ipa
         run: |
           mkdir Payload
           cp -r build/Aidoku.xcarchive/Products/Applications/Aidoku.app Payload
-          zip -r Aidoku-iOS_nightly-${{ steps.commitinfo.outputs.sha_short }}.ipa Payload
+          zip -qr Aidoku-iOS_nightly-${{ steps.commitinfo.outputs.sha_short }}.ipa Payload
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
