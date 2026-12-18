@@ -44,8 +44,12 @@ enum LeitorDeBalao {
     static func agrupar(_ linhas: [(texto: String, area: CGRect)], toque: CGPoint) -> String? {
         guard !linhas.isEmpty else { return nil }
         func distancia(_ r: CGRect) -> CGFloat {
-            let dx = max(r.minX - toque.x, 0, toque.x - r.maxX)
-            let dy = max(r.minY - toque.y, 0, toque.y - r.maxY)
+            let esquerda: CGFloat = r.minX - toque.x
+            let direita: CGFloat = toque.x - r.maxX
+            let acima: CGFloat = r.minY - toque.y
+            let abaixo: CGFloat = toque.y - r.maxY
+            let dx: CGFloat = Swift.max(Swift.max(esquerda, direita), 0)
+            let dy: CGFloat = Swift.max(Swift.max(acima, abaixo), 0)
             return (dx * dx + dy * dy).squareRoot()
         }
         guard let inicio = linhas.indices.min(by: { distancia(linhas[$0].area) < distancia(linhas[$1].area) }) else {
@@ -67,8 +71,14 @@ enum LeitorDeBalao {
                 mudou = true
             }
         }
-        let ordenadas = grupo.map { linhas[$0] }.sorted {
-            abs($0.area.minY - $1.area.minY) > alturaLinha / 2 ? $0.area.minY < $1.area.minY : $0.area.minX < $1.area.minX
+        let meiaLinha: CGFloat = alturaLinha / 2
+        let selecionadas: [(texto: String, area: CGRect)] = grupo.map { linhas[$0] }
+        let ordenadas = selecionadas.sorted { (a: (texto: String, area: CGRect), b: (texto: String, area: CGRect)) -> Bool in
+            let diferenca: CGFloat = abs(a.area.minY - b.area.minY)
+            if diferenca > meiaLinha {
+                return a.area.minY < b.area.minY
+            }
+            return a.area.minX < b.area.minX
         }
         var texto = ""
         for linha in ordenadas {
