@@ -2,6 +2,19 @@
 
 A free and open source manga reading application for iOS, iPadOS, and macOS.
 
+> **Este fork (shellku)** junta o Aidoku com o Foco, um app de bem-estar e de
+> francês com repetição espaçada. O app tem cinco abas: Hoje, Ler (Mangás |
+> Livros), Francês, Eu e Progresso. O leitor de mangá ganhou o botão "Ler balão"
+> (OCR em francês, Wiktionary, Tatoeba e criação de flashcards) e os capítulos em
+> francês contam na aba Progresso. O código do Foco fica em `Aidoku/Foco`.
+>
+> O IPA sem assinatura é gerado pelo workflow `Build and upload nightly ipa` a cada
+> push na `main` (veja a aba Actions) e pode ser instalado com Sideloadly ou
+> AltStore. Requer iOS 18 ou mais novo.
+>
+> Baseado no [Aidoku](https://github.com/Aidoku/Aidoku); continua sob a licença
+> GNU GPL v3 (veja `LICENSE`).
+
 <p>
 	<img src="https://raw.githubusercontent.com/Aidoku/Website/refs/heads/main/static/images/library-noframe.png" width="25%" alt="Library">
 	<img src="https://raw.githubusercontent.com/Aidoku/Website/refs/heads/main/static/images/source-noframe.png" width="25%" alt="Source">
