@@ -7,20 +7,19 @@
 
 import Combine
 import SwiftUI
-import SwiftUIIntrospect
 
 class TabBarController: UITabBarController {
     private var originalFrame: CGRect = .zero
     private var shrunkFrame: CGRect = .zero
     private var cancellables: [AnyCancellable] = []
 
-    private var settingsPath: NavigationCoordinator?
-    private var previousSelectedIndex: Int?
+    let lerController = LerViewController()
+    private(set) var abas: [Aba: UITab] = [:]
 
-    private weak var historyNavigationController: UINavigationController?
-    private weak var searchNavigationController: UINavigationController?
-
-    private let searchController = SearchViewController()
+    // modais do Foco (pausa, respiração) e os ajustes do Aidoku
+    weak var modalPausa: UIViewController?
+    weak var modalRespiracao: UIViewController?
+    weak var modalAjustes: UIViewController?
 
     private lazy var libraryProgressView = CircularProgressView(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
 
@@ -74,119 +73,28 @@ class TabBarController: UITabBarController {
 
         delegate = self
 
-        let libraryViewController = NavigationController(rootViewController: LibraryViewController())
-        let browseViewController = NavigationController(rootViewController: BrowseViewController())
-        let searchViewController = NavigationController(rootViewController: searchController)
-        searchNavigationController = searchViewController
-
-        let historyPath = NavigationCoordinator(rootViewController: nil)
-        let historyHostingController = UIHostingController(rootView: HistoryView()
-            .environmentObject(historyPath))
-        historyPath.rootViewController = historyHostingController
-        let historyViewController = NavigationController(rootViewController: historyHostingController)
-        historyNavigationController = historyViewController
-
-        let settingsPath = NavigationCoordinator(rootViewController: nil)
-        let settingsViewController: UIViewController
-        if #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom != .pad {
-            settingsViewController = UIHostingController(
-                rootView: NavigationStack {
-                    SettingsView()
-                        .environmentObject(settingsPath)
-                }.introspect(.navigationStack, on: .iOS(.v26, .v27)) { entity in
-                    settingsPath.rootViewController = entity
-                }
-            )
-        } else {
-            // this breaks the zoom transitions from the toolbar buttons in the backups setting page on ios 18 / ipads
-            let hosting = UIHostingController(rootView: SettingsView().environmentObject(settingsPath))
-            let entity = NavigationController(rootViewController: hosting)
-            entity.navigationBar.prefersLargeTitles = true
-            settingsPath.rootViewController = entity
-            settingsViewController = entity
-        }
-        self.settingsPath = settingsPath
-
-        libraryViewController.navigationBar.prefersLargeTitles = true
-        browseViewController.navigationBar.prefersLargeTitles = true
-        historyViewController.navigationBar.prefersLargeTitles = true
-        searchViewController.navigationBar.prefersLargeTitles = true
-
-        if #available(iOS 26.0, *) {
-            let searchTab = UISearchTab { _ in
-                searchViewController
+        let definicoes: [(Aba, String, String, UIViewController)] = [
+            (.hoje, "Hoje", "sun.max", UIHostingController(rootView: HojeView().ambienteFoco())),
+            (.ler, "Ler", "books.vertical", lerController),
+            (.frances, "Francês", "character.book.closed", UIHostingController(rootView: FrancesView().ambienteFoco())),
+            (.eu, "Eu", "leaf", UIHostingController(rootView: EuView().ambienteFoco())),
+            (.progresso, "Progresso", "chart.line.uptrend.xyaxis", UIHostingController(rootView: ProgressoView().ambienteFoco()))
+        ]
+        var lista: [UITab] = []
+        for (aba, titulo, simbolo, controller) in definicoes {
+            let tab = UITab(title: titulo, image: UIImage(systemName: simbolo), identifier: aba.rawValue) { _ in
+                controller
             }
-            searchTab.automaticallyActivatesSearch = true
-            let fixedTabs = [
-                UITab(
-                    title: NSLocalizedString("LIBRARY"),
-                    image: UIImage(systemName: "books.vertical.fill"),
-                    identifier: "0"
-                ) { _ in
-                    libraryViewController
-                },
-                UITab(
-                    title: NSLocalizedString("BROWSE"),
-                    image: UIImage(systemName: "globe"),
-                    identifier: "1"
-                ) { _ in
-                    browseViewController
-                },
-                UITab(
-                    title: NSLocalizedString("HISTORY"),
-                    image: UIImage(systemName: "clock.fill"),
-                    identifier: "2"
-                ) { _ in
-                    historyViewController
-                },
-                UITab(
-                    title: NSLocalizedString("SETTINGS"),
-                    image: UIImage(systemName: "gear"),
-                    identifier: "3"
-                ) { _ in
-                    settingsViewController
-                }
-            ]
-            fixedTabs.forEach {
-                $0.allowsHiding = false
-                $0.preferredPlacement = .fixed
-            }
-            tabs = fixedTabs + [searchTab]
-        } else {
-            libraryViewController.tabBarItem = UITabBarItem(
-                title: NSLocalizedString("LIBRARY"),
-                image: UIImage(systemName: "books.vertical.fill"),
-                tag: 0
-            )
-            browseViewController.tabBarItem = UITabBarItem(
-                title: NSLocalizedString("BROWSE"),
-                image: UIImage(systemName: "globe"),
-                tag: 1
-            )
-            historyViewController.tabBarItem = UITabBarItem(
-                tabBarSystemItem: .history,
-                tag: 2
-            )
-            searchViewController.tabBarItem = UITabBarItem(
-                tabBarSystemItem: .search,
-                tag: 3
-            )
-            settingsViewController.tabBarItem = UITabBarItem(
-                title: NSLocalizedString("SETTINGS"),
-                image: UIImage(systemName: "gear"),
-                tag: 4
-            )
-            viewControllers = [
-                libraryViewController,
-                browseViewController,
-                historyViewController,
-                searchViewController,
-                settingsViewController
-            ]
+            tab.allowsHiding = false
+            tab.preferredPlacement = .fixed
+            abas[aba] = tab
+            lista.append(tab)
         }
+        tabs = lista
+        selecionar(Roteador.shared.aba)
 
-        let updateCount = AppSettings.browse.updateCount.get()
-        browseViewController.tabBarItem.badgeValue = updateCount > 0 ? String(updateCount) : nil
+        definirAtualizacoesFontes(AppSettings.browse.updateCount.get())
+        observarRoteador()
 
         NotificationCenter.default.publisher(for: .init(AppSettings.general.incognitoMode.key))
             .sink { [weak self] _ in
@@ -225,14 +133,15 @@ class TabBarController: UITabBarController {
 
 extension TabBarController {
     func search(for query: String) {
-        if #available(iOS 26.0, *) {
-            selectedTab = tabs.last
-        } else {
-            selectedViewController = searchNavigationController
-        }
+        Roteador.shared.aba = .ler
+        selecionar(.ler)
+        lerController.search(for: query)
+    }
 
-        searchNavigationController?.popToRootViewController(animated: false)
-        searchController.search(for: query)
+    /// Selo de fontes com atualização (antes ficava na aba Navegar).
+    func definirAtualizacoesFontes(_ quantidade: Int) {
+        abas[.ler]?.badgeValue = quantidade > 0 ? String(quantidade) : nil
+        lerController.definirAtualizacoesFontes(quantidade)
     }
 
     func showLibraryRefreshView() {
@@ -300,59 +209,10 @@ extension TabBarController {
 }
 
 extension TabBarController: UITabBarControllerDelegate {
-    @available(iOS 18.0, *)
     func tabBarController(_ tabBarController: UITabBarController, didSelectTab selectedTab: UITab, previousTab: UITab?) {
-        checkForSettingsPop()
-    }
-
-    func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
-        if #unavailable(iOS 18.0) {
-            checkForSettingsPop()
+        if let aba = Aba(rawValue: selectedTab.identifier), Roteador.shared.aba != aba {
+            Roteador.shared.aba = aba
         }
-    }
-
-    @available(iOS 18.0, *)
-    func tabBarController(_ tabBarController: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
-        if tab === tabBarController.selectedTab {
-            checkForHistoryReselection()
-        }
-        return true
-    }
-
-    func tabBarController(_ tabBarController: UITabBarController, shouldSelect viewController: UIViewController) -> Bool {
-        if viewController === selectedViewController {
-            checkForHistoryReselection()
-        }
-        return true
-    }
-
-    // when the history tab is selected while it's already showing the top of the history list,
-    // let the history view know so that it can continue reading the last opened manga
-    private func checkForHistoryReselection() {
-        guard
-            AppSettings.library.continueReadingOnReselect.get(),
-            let historyNavigationController,
-            selectedViewController === historyNavigationController,
-            // if there's anything pushed on top, the default behavior pops back to the history list
-            historyNavigationController.viewControllers.count == 1,
-            // if the list isn't at the top, the default behavior scrolls it there
-            let scrollView = historyNavigationController.topViewController?.view.firstScrollView(),
-            scrollView.isScrolledToTop
-        else { return }
-        NotificationCenter.default.post(name: .historyTabReselected, object: nil)
-    }
-
-    private func checkForSettingsPop() {
-        let settingsIndex: Int
-        if #available(iOS 26.0, *) {
-            settingsIndex = 3
-        } else {
-            settingsIndex = 4
-        }
-        if selectedIndex == previousSelectedIndex && previousSelectedIndex == settingsIndex {
-            settingsPath?.navigationController?.popToRootViewController(animated: true)
-        }
-        previousSelectedIndex = selectedIndex
     }
 }
 
@@ -379,6 +239,9 @@ extension TabBarController {
             newIndex >= 1 && newIndex <= (tabBar.items?.count ?? 0)
         else { return }
         selectedIndex = newIndex - 1
+        if let identifier = selectedTab?.identifier, let aba = Aba(rawValue: identifier) {
+            Roteador.shared.aba = aba
+        }
     }
 
     override var canBecomeFirstResponder: Bool { true }

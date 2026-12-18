@@ -141,7 +141,10 @@ struct PausaView: View {
                     .foregroundStyle(.secondary)
                 VStack(spacing: 12) {
                     BotaoGrande(titulo: "5 minutos de francês", icone: "character.book.closed") { ir(.frances) }
-                    BotaoGrande(titulo: "Ler um pouco", icone: "book") { ir(.livros) }
+                    BotaoGrande(titulo: "Ler um pouco", icone: "book") {
+                        roteador.segmentoLer = .livros
+                        ir(.ler)
+                    }
                     Button {
                         Liberacao.liberar(minutos: 10)
                         dismiss()

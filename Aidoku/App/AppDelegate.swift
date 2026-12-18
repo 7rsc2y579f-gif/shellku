@@ -80,14 +80,21 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         set { progressView.progress = newValue }
     }
 
+    /// Navegação dos mangás (usada pelos links aidoku://); abre a aba Ler › Mangás.
     var navigationController: UINavigationController? {
-        (UIApplication.shared.firstKeyWindow?.rootViewController as? UITabBarController)?
-            .selectedViewController as? UINavigationController
+        let root = UIApplication.shared.firstKeyWindow?.rootViewController
+        if let tabBarController = root as? TabBarController {
+            return tabBarController.mostrarMangas()
+        }
+        return (root as? UITabBarController)?.selectedViewController as? UINavigationController
     }
 
     var visibleViewController: UIViewController? {
-        ((UIApplication.shared.firstKeyWindow?.rootViewController as? UITabBarController)?
-            .selectedViewController as? UINavigationController)?
+        let root = UIApplication.shared.firstKeyWindow?.rootViewController
+        if let tabBarController = root as? TabBarController {
+            return tabBarController.navegacaoAtual?.visibleViewController ?? topViewController
+        }
+        return ((root as? UITabBarController)?.selectedViewController as? UINavigationController)?
             .visibleViewController
     }
 

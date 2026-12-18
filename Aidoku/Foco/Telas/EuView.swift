@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct EuView: View {
+    @Environment(Roteador.self) private var roteador
     @AppStorage(Notificacoes.chaveAtivas) private var notificacoesAtivas = false
 
     var body: some View {
@@ -20,6 +21,16 @@ struct EuView: View {
                     Text("Celular")
                 } footer: {
                     Text("Lotes fixos funcionaram melhor que notificações soltas ou que desligar tudo [R14].")
+                }
+                Section {
+                    Button { roteador.mostrarAjustesMangas = true } label: {
+                        Linha("Ajustes de leitura", "Fontes, leitor, biblioteca, backups", "gearshape")
+                    }
+                    .foregroundStyle(.primary)
+                } header: {
+                    Text("Mangás")
+                } footer: {
+                    Text("Os ajustes do Aidoku: fontes, leitor, downloads, rastreadores e sincronização.")
                 }
                 Section("Conteúdo") {
                     NavigationLink { BibliotecaView() } label: {
@@ -252,6 +263,11 @@ struct SobreView: View {
                 LabeledContent("Definições", value: "Wiktionary, CC BY-SA")
                 LabeledContent("Clássicos", value: "Projeto Gutenberg via Gutendex")
                 LabeledContent("Livros", value: "Open Library")
+            }
+            Section {
+                Text("O leitor de mangá é baseado no Aidoku (github.com/Aidoku/Aidoku), software livre sob a licença GNU GPL v3. Este app também é distribuído sob a GPL v3.")
+            } header: {
+                Text("Créditos")
             }
         }
         .navigationTitle("Sobre")

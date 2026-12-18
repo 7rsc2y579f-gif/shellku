@@ -54,28 +54,27 @@ extension View {
     }
 }
 
-enum Aba: Hashable {
-    case hoje, frances, livros, eu, progresso
+enum Aba: String, Hashable, CaseIterable {
+    case hoje, ler, frances, eu, progresso
+}
+
+/// Controle segmentado da aba Ler.
+enum SegmentoLer: Int, Hashable {
+    case mangas, livros
 }
 
 @Observable
 final class Roteador {
     static let shared = Roteador()
     var aba: Aba = .hoje
+    var segmentoLer: SegmentoLer = .mangas
     var mostrarPausa = false
     var mostrarRespiracao = false
-}
+    /// Abre os ajustes do Aidoku (fontes, leitor, backups…), a partir da aba Eu.
+    var mostrarAjustesMangas = false
 
-/// Pausa e respiração, apresentadas por cima de qualquer aba (antes ficavam no RaizView).
-struct ApresentacoesFoco: ViewModifier {
-    @Environment(Roteador.self) private var roteador
-
-    func body(content: Content) -> some View {
-        @Bindable var roteador = roteador
-        content
-            .fullScreenCover(isPresented: $roteador.mostrarPausa) { PausaView() }
-            .sheet(isPresented: $roteador.mostrarRespiracao) {
-                NavigationStack { RespiracaoView(mostrarFechar: true) }
-            }
+    func abrirLivros() {
+        segmentoLer = .livros
+        aba = .ler
     }
 }
