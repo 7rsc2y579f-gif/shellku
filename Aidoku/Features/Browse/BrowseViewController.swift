@@ -70,7 +70,7 @@ class BrowseViewController: BaseTableViewController {
         tableView.estimatedRowHeight = 72
         tableView.sectionFooterHeight = 8
         tableView.separatorStyle = .none
-        tableView.backgroundColor = .systemBackground
+        tableView.backgroundColor = .systemGroupedBackground
         tableView.keyboardDismissMode = .onDrag
         tableView.allowsMultipleSelectionDuringEditing = true
 

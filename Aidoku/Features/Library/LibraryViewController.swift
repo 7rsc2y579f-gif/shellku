@@ -109,6 +109,8 @@ class LibraryViewController: OldMangaCollectionViewController {
         super.configure()
 
         title = NSLocalizedString("LIBRARY")
+        view.backgroundColor = .systemGroupedBackground
+        collectionView.backgroundColor = .systemGroupedBackground
 
         navigationController?.navigationBar.prefersLargeTitles = true
         navigationItem.hidesSearchBarWhenScrolling = false

@@ -81,6 +81,13 @@ class MangaGridCell: UICollectionViewCell {
     func configure() {
         contentView.clipsToBounds = true
         contentView.layer.cornerRadius = 5
+
+        // sombra suave sob a capa, como no Apple Books
+        layer.masksToBounds = false
+        layer.shadowColor = UIColor.black.cgColor
+        layer.shadowOpacity = 0.18
+        layer.shadowRadius = 6
+        layer.shadowOffset = CGSize(width: 0, height: 3)
         contentView.layer.borderWidth = 1
         contentView.layer.borderColor = UIColor.quaternarySystemFill.cgColor
 
@@ -177,6 +184,7 @@ class MangaGridCell: UICollectionViewCell {
     override func layoutSubviews() {
         super.layoutSubviews()
         gradient.frame = contentView.bounds
+        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: contentView.layer.cornerRadius).cgPath
     }
 
     override func prepareForReuse() {

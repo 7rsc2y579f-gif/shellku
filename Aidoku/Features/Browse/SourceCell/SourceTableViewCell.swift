@@ -59,7 +59,7 @@ class SourceTableViewCell: UITableViewCell {
 
     func configure() {
         // TODO: use contentConfiguration
-        backgroundColor = .systemBackground
+        backgroundColor = .secondarySystemGroupedBackground
         accessoryType = .disclosureIndicator
 
         iconView.image = UIImage(named: "MangaPlaceholder")

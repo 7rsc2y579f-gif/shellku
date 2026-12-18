@@ -25,7 +25,7 @@ class NewSourceViewController: UIViewController {
 
     private lazy var searchOverlayView = {
         let scrollView = UIView()
-        scrollView.backgroundColor = .systemBackground
+        scrollView.backgroundColor = .systemGroupedBackground
         scrollView.clipsToBounds = false
         return scrollView
     }()
@@ -232,7 +232,7 @@ class NewSourceViewController: UIViewController {
 
     func configure() {
         title = source.name
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = .systemGroupedBackground
 
         loadNavbarButtons()
 
@@ -713,7 +713,7 @@ extension NewSourceViewController {
         if opaque {
             let appearance = UINavigationBarAppearance()
             appearance.configureWithOpaqueBackground()
-            appearance.backgroundColor = .systemBackground
+            appearance.backgroundColor = .systemGroupedBackground
             appearance.shadowColor = .clear
 
             navigationBar.standardAppearance = appearance

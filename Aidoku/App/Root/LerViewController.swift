@@ -40,7 +40,7 @@ class LerViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = .systemGroupedBackground
 
         seletor.selectedSegmentIndex = Roteador.shared.segmentoLer.rawValue
         seletor.addAction(UIAction { [weak self] _ in

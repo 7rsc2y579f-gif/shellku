@@ -62,8 +62,11 @@ struct MangaGridItem: View {
         if coverImage.hasSuffix("gif") {
             // if the image is a gif, we can't use drawingGroup (static image)
             view
+                .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
         } else {
-            view.drawingGroup()
+            view
+                .drawingGroup()
+                .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
         }
     }
 

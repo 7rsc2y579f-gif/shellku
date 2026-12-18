@@ -162,7 +162,7 @@ class SearchViewController: UIViewController {
 
     func configure() {
         title = NSLocalizedString("SEARCH")
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = .systemGroupedBackground
 
         if #available(iOS 16, *) {
             navigationItem.preferredSearchBarPlacement = .stacked
