@@ -354,6 +354,9 @@ struct NovoCartaoView: View {
                         cartao.origem = origem
                         contexto.insert(cartao)
                         try? contexto.save()
+                        if origem != nil {
+                            NotificationCenter.default.post(name: .palavrasDoCapituloMudaram, object: nil)
+                        }
                         dismiss()
                     }
                     .disabled(frente.isEmpty || verso.isEmpty)

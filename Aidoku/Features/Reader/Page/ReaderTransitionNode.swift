@@ -115,6 +115,37 @@ class ReaderTransitionNode: ASDisplayNode {
         backgroundColor = .systemBackground
     }
 
+    override func didEnterVisibleState() {
+        super.didEnterVisibleState()
+        atualizarPalavrasNovas()
+    }
+
+    /// Em capítulos em francês, mostra as palavras novas no lugar do próximo capítulo.
+    private func atualizarPalavrasNovas() {
+        guard
+            transition.type == .next,
+            let palavras = LeituraFrances.textoPalavrasNovas(capitulo: transition.from.key, idioma: transition.from.language)
+        else { return }
+        let fonte = UIFont.systemFont(ofSize: fontSize)
+        if transition.to != nil {
+            bottomChapterTextNode.attributedText = NSAttributedString(
+                string: "Palavras novas:",
+                attributes: [.foregroundColor: UIColor.label, .font: fonte]
+            )
+            bottomChapterTitleTextNode.maximumNumberOfLines = 0
+            bottomChapterTitleTextNode.attributedText = NSAttributedString(
+                string: palavras + "\n\nContinue rolando para o próximo capítulo.",
+                attributes: [.foregroundColor: UIColor.secondaryLabel, .font: fonte]
+            )
+        } else {
+            noChapterTextNode.attributedText = NSAttributedString(
+                string: NSLocalizedString("NO_NEXT_CHAPTER") + "\n\nPalavras novas:\n" + palavras,
+                attributes: [.foregroundColor: UIColor.secondaryLabel, .font: fonte]
+            )
+        }
+        setNeedsLayout()
+    }
+
     override func layout() {
         super.layout()
         if frame.width != lastWidth {

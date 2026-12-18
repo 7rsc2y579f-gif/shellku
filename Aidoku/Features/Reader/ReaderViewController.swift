@@ -188,6 +188,10 @@ class ReaderViewController: BaseObservingViewController {
         node.backgroundColor = .systemBackground
         navigationController?.navigationBar.prefersLargeTitles = false
 
+        // contexto para as telas de fim de capítulo (palavras novas em francês)
+        LeituraFrances.mangaAberto = "\(manga.sourceKey)|\(manga.key)"
+        LeituraFrances.idiomaDaFonte = source?.languages.first
+
         // navbar buttons
         navigationItem.leftBarButtonItems = [
             UIBarButtonItem(
@@ -1183,6 +1187,15 @@ extension ReaderViewController: @MainActor ReaderHoldingDelegate {
 
     func setCompleted() {
         guard !AppSettings.general.incognitoMode.get() else { return }
+
+        // capítulos em francês contam na aba Progresso do Foco
+        if LeituraFrances.ehFrances(chapter.language ?? source?.languages.first) {
+            LeituraFrances.concluir(
+                chave: chaveCapituloFoco,
+                manga: manga.title,
+                titulo: chapter.formattedTitle()
+            )
+        }
 
         Task { [chaptersToMark] in
             await HistoryManager.shared.addHistory(

@@ -104,6 +104,7 @@ class ReaderInfoPageView: UIView {
         noChapterLabel.textColor = .secondaryLabel
         noChapterLabel.textAlignment = .center
         noChapterLabel.font = .systemFont(ofSize: 16)
+        noChapterLabel.numberOfLines = 0
         noChapterLabel.translatesAutoresizingMaskIntoConstraints = false
         addSubview(noChapterLabel)
 
@@ -113,8 +114,33 @@ class ReaderInfoPageView: UIView {
         stackView.centerXAnchor.constraint(equalTo: centerXAnchor).isActive = true
         stackView.centerYAnchor.constraint(equalTo: centerYAnchor).isActive = true
         stackView.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 1, constant: -64).isActive = true
+        noChapterLabel.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 1, constant: -64).isActive = true
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(palavrasDoCapituloMudaram),
+            name: .palavrasDoCapituloMudaram,
+            object: nil
+        )
 
         updateLabelText()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil {
+            updateLabelText()
+        }
+    }
+
+    @objc private func palavrasDoCapituloMudaram() {
+        updateLabelText()
+    }
+
+    /// Em capítulos em francês, o fim do capítulo mostra as palavras novas no lugar do próximo capítulo.
+    private var palavrasNovas: String? {
+        guard type == .next, previousChapter == nil, let currentChapter else { return nil }
+        return LeituraFrances.textoPalavrasNovas(capitulo: currentChapter.key, idioma: currentChapter.language)
     }
 
     required init?(coder: NSCoder) {
@@ -179,10 +205,17 @@ class ReaderInfoPageView: UIView {
             }
             noChapterLabel.isHidden = true
             stackView.isHidden = false
+            if let palavrasNovas {
+                bottomChapterLabel.text = "Palavras novas:"
+                bottomChapterTitleLabel.text = palavrasNovas + "\n\nContinue para o próximo capítulo."
+            }
         } else {
             noChapterLabel.text = type == .previous
                 ? NSLocalizedString("NO_PREVIOUS_CHAPTER")
                 : NSLocalizedString("NO_NEXT_CHAPTER")
+            if let palavrasNovas {
+                noChapterLabel.text = (noChapterLabel.text ?? "") + "\n\nPalavras novas:\n" + palavrasNovas
+            }
             stackView.isHidden = true
             noChapterLabel.isHidden = false
             skippingChaptersView.isHidden = true

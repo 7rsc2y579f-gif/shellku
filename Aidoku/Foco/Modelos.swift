@@ -103,3 +103,19 @@ final class LivroSalvo {
         self.adicionadoEm = .now
     }
 }
+
+/// Capítulo de mangá em francês terminado no leitor (conta na aba Progresso).
+@Model
+final class CapituloLido {
+    @Attribute(.unique) var chave: String
+    var manga: String
+    var titulo: String
+    var data: Date
+
+    init(chave: String, manga: String, titulo: String, data: Date = .now) {
+        self.chave = chave
+        self.manga = manga
+        self.titulo = titulo
+        self.data = data
+    }
+}

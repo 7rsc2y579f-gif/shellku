@@ -9,7 +9,7 @@ enum Foco {
     /// Dados do Foco (check-ins, flashcards, livros, capítulos lidos).
     /// Arquivo próprio e sem CloudKit: o app tem a entitlement de iCloud do Aidoku,
     /// e o SwiftData tentaria sincronizar sozinho (o que não aceita `.unique`).
-    static let esquema = Schema([CheckIn.self, Flashcard.self, LivroSalvo.self])
+    static let esquema = Schema([CheckIn.self, Flashcard.self, LivroSalvo.self, CapituloLido.self])
 
     static let container: ModelContainer = {
         let pasta = URL.applicationSupportDirectory.appending(path: "Foco", directoryHint: .isDirectory)

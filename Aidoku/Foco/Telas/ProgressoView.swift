@@ -19,6 +19,7 @@ enum Metrica: String, CaseIterable, Identifiable {
 struct ProgressoView: View {
     @Query(sort: \CheckIn.data) private var checkIns: [CheckIn]
     @Query private var cartoes: [Flashcard]
+    @Query(sort: \CapituloLido.data, order: .reverse) private var capitulos: [CapituloLido]
     @AppStorage("pausasTotal") private var pausas = 0
     @State private var metrica: Metrica = .humor
 
@@ -42,6 +43,8 @@ struct ProgressoView: View {
                     } else {
                         Cartao { grafico }
                     }
+                    TituloSecao("Mangá em francês")
+                    Cartao { leituraFrances }
                     TituloSecao("Padrões")
                     padroes
                     TituloSecao("Números")
@@ -75,6 +78,84 @@ struct ProgressoView: View {
             .chartYAxis { AxisMarks(values: [1, 2, 3, 4, 5]) }
             .frame(height: 200)
             Text("Últimos 30 dias").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private var capitulosHoje: Int {
+        capitulos.filter { Calendar.current.isDateInToday($0.data) }.count
+    }
+
+    /// Dias seguidos (até hoje, ou até ontem se hoje ainda não bateu a meta) com a meta cumprida.
+    private var sequencia: Int {
+        let calendario = Calendar.current
+        var porDia: [Date: Int] = [:]
+        for c in capitulos { porDia[calendario.startOfDay(for: c.data), default: 0] += 1 }
+        var dia = calendario.startOfDay(for: .now)
+        if (porDia[dia] ?? 0) < LeituraFrances.metaDiaria {
+            dia = calendario.date(byAdding: .day, value: -1, to: dia) ?? dia
+        }
+        var total = 0
+        while (porDia[dia] ?? 0) >= LeituraFrances.metaDiaria {
+            total += 1
+            guard let anterior = calendario.date(byAdding: .day, value: -1, to: dia) else { break }
+            dia = anterior
+        }
+        return total
+    }
+
+    private struct DiaLeitura: Identifiable {
+        let dia: Date
+        let total: Int
+        var id: Date { dia }
+    }
+
+    private var ultimos14Dias: [DiaLeitura] {
+        let calendario = Calendar.current
+        let hoje = calendario.startOfDay(for: .now)
+        return (0..<14).reversed().compactMap { atras in
+            guard let dia = calendario.date(byAdding: .day, value: -atras, to: hoje) else { return nil }
+            let total = capitulos.filter { calendario.isDate($0.data, inSameDayAs: dia) }.count
+            return DiaLeitura(dia: dia, total: total)
+        }
+    }
+
+    private var leituraFrances: some View {
+        let meta = LeituraFrances.metaDiaria
+        let feito = capitulosHoje >= meta
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("HOJE").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Text("\(capitulosHoje) de \(meta) capítulo\(meta == 1 ? "" : "s")")
+                        .font(.title2.bold())
+                        .fontDesign(.serif)
+                }
+                Spacer()
+                Image(systemName: feito ? "checkmark.circle.fill" : "book.circle")
+                    .font(.title)
+                    .foregroundStyle(feito ? Color.orange : Color.secondary)
+            }
+            ProgressView(value: Double(min(capitulosHoje, meta)), total: Double(meta))
+                .tint(.orange)
+            Chart {
+                ForEach(ultimos14Dias) { item in
+                    BarMark(x: .value("Dia", item.dia, unit: .day), y: .value("Capítulos", item.total))
+                        .foregroundStyle(item.total >= meta ? Color.orange : Color.orange.opacity(0.35))
+                }
+                RuleMark(y: .value("Meta", meta))
+                    .foregroundStyle(Color.secondary)
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            }
+            .frame(height: 120)
+            HStack(spacing: 16) {
+                Label("\(sequencia) dia\(sequencia == 1 ? "" : "s") seguidos", systemImage: "flame")
+                Label("\(capitulos.count) no total", systemImage: "books.vertical")
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            Text("Contam os capítulos de mangás em francês terminados no leitor da aba Ler.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 
