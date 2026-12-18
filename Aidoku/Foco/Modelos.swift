@@ -41,6 +41,8 @@ final class Flashcard {
     var lapsos: Int
     var ultimaRevisao: Date?
     var primeiraRevisao: Date?
+    /// Capítulo de mangá em que a palavra foi salva ("fonte|mangá|capítulo"), se veio do leitor.
+    var origem: String? = nil
 
     init(frente: String, verso: String, exemplo: String = "") {
         self.frente = frente

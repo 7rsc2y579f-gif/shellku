@@ -50,6 +50,10 @@ class ReaderViewController: BaseObservingViewController {
 
     weak var reader: ReaderReaderDelegate?
 
+    // "Ler balão" (Foco): o próximo toque na página lê o texto do balão
+    var balaoAtivo = false
+    var dicaBalao: UIView?
+
     // Dictionary popup state
     private lazy var dictionaryCoordinator = ReaderDictionaryCoordinator(owner: self)
     private var _dictionaryLongPressSelection: Any?
@@ -212,7 +216,8 @@ class ReaderViewController: BaseObservingViewController {
                 style: .plain,
                 target: self,
                 action: #selector(openReaderSettings)
-            )
+            ),
+            criarBotaoBalao()
         ]
 
         // fix navbar being clear
@@ -1356,6 +1361,11 @@ extension ReaderViewController {
 
     @objc func handleTap(_ gestureRecognizer: UITapGestureRecognizer) {
         let point = gestureRecognizer.location(in: view)
+
+        if balaoAtivo {
+            lerBalao(em: point)
+            return
+        }
         let overlayModeEnabled = AppSettings.dictionary.textOverlayMode.get()
         let singleTapLookupEnabled = isDictionarySingleTapLookupActiveForCurrentChapter
         let singleTapOCRLookupEnabled = singleTapLookupEnabled && !overlayModeEnabled

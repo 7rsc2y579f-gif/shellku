@@ -6,6 +6,7 @@ struct RascunhoCartao: Identifiable {
     var frente = ""
     var verso = ""
     var exemplo = ""
+    var origem: String? = nil
 }
 
 struct ResultadoBusca {
@@ -308,8 +309,10 @@ struct NovoCartaoView: View {
     @State private var verso: String
     @State private var exemplo: String
     @State private var termoDicionario: TermoDicionario?
+    private let origem: String?
 
     init(rascunho: RascunhoCartao) {
+        origem = rascunho.origem
         _frente = State(initialValue: rascunho.frente)
         _verso = State(initialValue: rascunho.verso)
         _exemplo = State(initialValue: rascunho.exemplo)
@@ -345,9 +348,11 @@ struct NovoCartaoView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Salvar") {
-                        contexto.insert(Flashcard(frente: frente.trimmingCharacters(in: .whitespaces),
-                                                  verso: verso.trimmingCharacters(in: .whitespaces),
-                                                  exemplo: exemplo))
+                        let cartao = Flashcard(frente: frente.trimmingCharacters(in: .whitespaces),
+                                               verso: verso.trimmingCharacters(in: .whitespaces),
+                                               exemplo: exemplo)
+                        cartao.origem = origem
+                        contexto.insert(cartao)
                         try? contexto.save()
                         dismiss()
                     }
