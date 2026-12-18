@@ -8,9 +8,10 @@ A free and open source manga reading application for iOS, iPadOS, and macOS.
 > (OCR em francês, Wiktionary, Tatoeba e criação de flashcards) e os capítulos em
 > francês contam na aba Progresso. O código do Foco fica em `Aidoku/Foco`.
 >
-> O IPA sem assinatura é gerado pelo workflow `Build and upload nightly ipa` a cada
-> push na `main` (veja a aba Actions) e pode ser instalado com Sideloadly ou
-> AltStore. Requer iOS 18 ou mais novo.
+> O IPA sem assinatura é gerado a cada push na `main` e publicado na release
+> [`nightly`](https://github.com/7rsc2y579f-gif/shellku/releases/tag/nightly)
+> ([download direto](https://github.com/7rsc2y579f-gif/shellku/releases/download/nightly/Foco-Aidoku.ipa)).
+> Instale com Sideloadly ou AltStore. Requer iOS 18 ou mais novo.
 >
 > Baseado no [Aidoku](https://github.com/Aidoku/Aidoku); continua sob a licença
 > GNU GPL v3 (veja `LICENSE`).
